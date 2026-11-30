@@ -30,6 +30,7 @@ import {
   playMemoryVoice,
   playPracticeBeep,
   computePhoneticMatch,
+  isSafariBrowser,
   startSpeechListener,
   stopCurrentPlayback,
 } from './utils/audioEngine';
@@ -181,6 +182,22 @@ export default function App() {
     stopCardPractice();
     stopCurrentPlayback();
     setPlayingId(null);
+
+    if (isSafariBrowser()) {
+      setPracticeResults((prev) => ({
+        ...prev,
+        [item.id]: {
+          spoken: '',
+          score: null,
+          status: 'error',
+          error:
+            uiLang === 'mr'
+              ? 'Safari मध्ये उच्चार सराव चालत नाही — कृपया Google Chrome वापरा.'
+              : 'Safari does not support live pronunciation capture — please open Mitti in Google Chrome.',
+        },
+      }));
+      return;
+    }
 
     setPracticingId(item.id);
     setPracticeResults((prev) => ({

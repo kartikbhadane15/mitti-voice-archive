@@ -8,6 +8,7 @@ import {
   detectMemoryCategory,
   findBestMatchingItem,
   getIndicAsrEndpoint,
+  isSafariBrowser,
   listenOnce,
   playMemoryVoice,
   playPracticeBeep,
@@ -77,7 +78,13 @@ export default function DemoVoiceDrawer({
   const [isPracticing, setIsPracticing] = useState(false);
   const [speechLang, setSpeechLang] = useState(mode === 'preserve' ? 'mr-IN' : 'en-IN');
   const [transcript, setTranscript] = useState('');
-  const [statusNote, setStatusNote] = useState('');
+  const [statusNote, setStatusNote] = useState(() =>
+    isSafariBrowser()
+      ? uiLang === 'mr'
+        ? 'टीप: लाइव्ह बोलणे-ते-मजकूर साठी कृपया Google Chrome वापरा (Safari मर्यादित आहे).'
+        : 'Safari does not fully support live Speech-to-Text. Please open this app in Google Chrome for full voice capture (or use Demo below).'
+      : ''
+  );
   const [sttStatus, setSttStatus] = useState('');
   const [micLevel, setMicLevel] = useState(0);
   const [recordedAudioUrl, setRecordedAudioUrl] = useState(null);
@@ -179,8 +186,18 @@ export default function DemoVoiceDrawer({
     setTranscript('');
     transcriptRef.current = '';
     audioUrlRef.current = null;
-    setStatusNote('');
     setRecordedAudioUrl(null);
+
+    if (isSafariBrowser()) {
+      setStatusNote(
+        uiLang === 'mr'
+          ? 'Safari मध्ये लाइव्ह आवाज-ते-मजकूर चालत नाही — कृपया Google Chrome वापरा (किंवा खालील डेमो बटण वापरा).'
+          : 'Safari does not support full live voice capture here — please open this app in Google Chrome (or use Demo / type below).'
+      );
+      if (mode === 'learn') return;
+    } else {
+      setStatusNote('');
+    }
 
     // Check secure context (localhost or https required for mic)
     const isLocalhost =
@@ -287,19 +304,27 @@ export default function DemoVoiceDrawer({
           if (err === 'unsupported' || err === 'service-not-allowed' || err === 'language-not-supported') {
             isListeningRef.current = false;
             setIsListening(false);
-            setSttStatus('🔴 This browser blocks Web Speech-to-Text (open http://localhost:3000/ in Google Chrome)');
+            setStatusNote(
+              uiLang === 'mr'
+                ? 'या ब्राउझरमध्ये लाइव्ह आवाज-ते-मजकूर उपलब्ध नाही — कृपया Google Chrome वापरा.'
+                : 'This browser does not support Web Speech-to-Text. Please open this app in Google Chrome.'
+            );
           } else if (err === 'network') {
             isListeningRef.current = false;
             setIsListening(false);
-            setSttStatus('🔴 Chrome Speech-to-Text needs an active internet connection');
+            setStatusNote(
+              uiLang === 'mr'
+                ? 'Chrome आवाज-ते-मजकूर साठी इंटरनेट आवश्यक आहे.'
+                : 'Speech-to-Text needs an active internet connection in Google Chrome.'
+            );
           } else if (err === 'not-allowed') {
             isListeningRef.current = false;
             setIsListening(false);
-            setSttStatus('🔴 Microphone permission denied — allow mic for localhost:3000 in Chrome & macOS Settings');
-          } else if (err === 'no-speech') {
-            setSttStatus('🟡 Waiting for voice... speak clearly into mic');
-          } else if (err !== 'aborted') {
-            setSttStatus(`🟡 Speech status: ${err}`);
+            setStatusNote(
+              uiLang === 'mr'
+                ? 'मायक्रोफोन परवानगी नाकारली आहे — कृपया Chrome मध्ये Allow करा.'
+                : 'Microphone permission denied. Allow mic access in Google Chrome site settings.'
+            );
           }
         },
         onEnd: () => {

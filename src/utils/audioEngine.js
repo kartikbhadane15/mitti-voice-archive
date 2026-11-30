@@ -204,6 +204,16 @@ function speakFallback(item, rate = 1.0, onEnd) {
   return cleanup;
 }
 
+export function isSafariBrowser(uaInput) {
+  const ua =
+    uaInput !== undefined
+      ? uaInput
+      : typeof navigator !== 'undefined'
+      ? navigator.userAgent || ''
+      : '';
+  return /Safari/i.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS|OPR/i.test(ua);
+}
+
 export function getIndicAsrEndpoint() {
   const url = import.meta.env?.VITE_INDIC_ASR_URL || '';
   if (!url || url.includes('example.com')) return '';
